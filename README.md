@@ -37,7 +37,7 @@ A terminal-based user interface (TUI) for managing Ollama models. Built with C a
 ## Requirements
 
 - Linux operating system
-- GCC compiler
+- GCC and G++ compilers
 - CMake (3.10 or higher)
 - ncursesw library (wide-character version)
 - pthread library
@@ -173,7 +173,7 @@ When a model list exceeds the visible terminal height:
 - **UI Framework**: ncursesw (wide-character / UTF-8 support)
 - **Threading**: pthread with mutex-protected shared state
 - **Build System**: CMake
-- **Compiler**: GCC with strict warnings enabled
+- **Compiler**: GCC and G++ with strict warnings enabled
 
 ### Robustness Improvements
 
@@ -222,10 +222,11 @@ sudo dnf install ncurses-devel
 
 ### Build errors
 
-Ensure you have GCC and CMake installed:
+Ensure you have GCC, G++, and CMake installed:
 
 ```bash
 gcc --version
+g++ --version
 cmake --version
 ```
 
