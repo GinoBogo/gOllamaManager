@@ -44,6 +44,7 @@
 #define MAX_DATE_LEN    64
 #define MAX_PROC_LEN    64
 #define MAX_CONTEXT_LEN 16
+#define MAX_RUNNER_LEN  32
 #define MAX_LINE_LEN    1024
 #define MAX_LOG_LEN     512
 #define MIN_COL_PAD     2
@@ -108,6 +109,7 @@ typedef struct {
     char size[MAX_SIZE_LEN];       /**< Size of the model */
     char proc[MAX_PROC_LEN];       /**< Processor usage (percentage + CPU/GPU) */
     char context[MAX_CONTEXT_LEN]; /**< Context window size */
+    char runner[MAX_RUNNER_LEN];   /**< Runner engine */
     char expires[MAX_DATE_LEN];    /**< Expiration time */
 } PsModel;
 
@@ -146,7 +148,7 @@ static struct {
     /* Dynamic column widths for installed tab */
     int col_name, col_id, col_size, col_date;
     /* Dynamic column widths for running tab */
-    int rcol_name, rcol_id, rcol_size, rcol_proc, rcol_ctx, rcol_exp;
+    int rcol_name, rcol_id, rcol_size, rcol_proc, rcol_ctx, rcol_runner, rcol_exp;
 
     /* Scroll offsets for long lists */
     int ls_scroll_offset; /**< Scroll offset for installed list */
@@ -668,14 +670,21 @@ static void parse_ps_into(const char *out, //
     char *line = strtok(work, "\n\r");
     int   ln   = 0;
     int   c    = 0;
+    int   has_runner = 0;
 
     while (line && c < MAX_MODELS) {
-        if (ln++ == 0) {
+        if (ln == 0) {
+            if (_strcasestr(line, "RUNNER") != NULL) {
+                has_runner = 1;
+            }
             line = strtok(NULL, "\n\r");
-            continue; // Skip header row
+            ln   = 1;
+            continue;
         }
+
         if (line[0] == '\0') {
             line = strtok(NULL, "\n\r");
+            ln++;
             continue;
         }
 
@@ -689,11 +698,17 @@ static void parse_ps_into(const char *out, //
             p        = strtok_r(NULL, " \t\r", &save);
         }
 
-        /* Ollama ps v0.31.1 layout:
-           [0]NAME [1]ID [2]SIZE_VAL [3]SIZE_UNIT [4]LOAD(%) [5]PROC_TYPE [6]CONTEXT [7+]EXPIRES
+        /* Ollama ps layout (newer versions include RUNNER):
+           [0]NAME [1]ID
+           SIZE may be one or two tokens
+           PROCESSOR is two tokens (e.g. "5%/95% CPU/GPU")
+           CONTEXT is one token
+           RUNNER is one token (only when has_runner)
+           EXPIRES/UNTIL is all remaining tokens
         */
-        if (n < 7) {
+        if (n < (has_runner ? 8 : 7)) {
             line = strtok(NULL, "\n\r");
+            ln++;
             continue;
         }
 
@@ -703,25 +718,52 @@ static void parse_ps_into(const char *out, //
         // 2. ID
         snprintf(dest[c].id, MAX_ID_LEN, "%s", tok[1]);
 
-        // 3. SIZE - robust against format changes
-        if (is_size_unit(tok[3])) {
-            snprintf(dest[c].size, MAX_SIZE_LEN, "%s %s", tok[2], tok[3]);
+        // 3. SIZE - robust against one- or two-token sizes
+        int idx = 2;
+        if (idx + 1 < n && is_size_unit(tok[idx + 1])) {
+            snprintf(dest[c].size, MAX_SIZE_LEN, "%s %s", tok[idx], tok[idx + 1]);
+            idx += 2;
         } else {
-            snprintf(dest[c].size, MAX_SIZE_LEN, "%s", tok[2]);
+            snprintf(dest[c].size, MAX_SIZE_LEN, "%s", tok[idx]);
+            idx += 1;
         }
 
-        // 4. PROCESSOR (load % + type, e.g., "100% CPU")
-        snprintf(dest[c].proc, MAX_PROC_LEN, "%s %s", tok[4], tok[5]);
+        // 4. PROCESSOR (two tokens)
+        if (idx + 1 >= n) {
+            line = strtok(NULL, "\n\r");
+            ln++;
+            continue;
+        }
+        snprintf(dest[c].proc, MAX_PROC_LEN, "%s %s", tok[idx], tok[idx + 1]);
+        idx += 2;
 
-        // 5. CONTEXT (numeric token)
-        snprintf(dest[c].context, MAX_CONTEXT_LEN, "%s", tok[6]);
+        // 5. CONTEXT
+        if (idx >= n) {
+            line = strtok(NULL, "\n\r");
+            ln++;
+            continue;
+        }
+        snprintf(dest[c].context, MAX_CONTEXT_LEN, "%s", tok[idx]);
+        idx++;
 
-        // 6. EXPIRES (all remaining tokens)
+        // 6. RUNNER (newer output only)
+        dest[c].runner[0] = '\0';
+        if (has_runner) {
+            if (idx >= n) {
+                line = strtok(NULL, "\n\r");
+                ln++;
+                continue;
+            }
+            snprintf(dest[c].runner, MAX_RUNNER_LEN, "%s", tok[idx]);
+            idx++;
+        }
+
+        // 7. EXPIRES / UNTIL (all remaining tokens)
         char exp_buf[MAX_DATE_LEN] = "";
 
         int off = 0;
-        for (int i = 7; i < n; i++) {
-            if (i > 7) {
+        for (int i = idx; i < n; i++) {
+            if (i > idx) {
                 off += snprintf(exp_buf + off, MAX_DATE_LEN - off, " ");
             }
             off += snprintf(exp_buf + off, MAX_DATE_LEN - off, "%s", tok[i]);
@@ -730,6 +772,7 @@ static void parse_ps_into(const char *out, //
 
         c++;
         line = strtok(NULL, "\n\r");
+        ln++;
     }
     *cnt = c;
 }
@@ -769,6 +812,7 @@ static void compute_widths_from(const LsModel *ls_models, //
                                 int           *rcol_size,
                                 int           *rcol_proc,
                                 int           *rcol_ctx,
+                                int           *rcol_runner,
                                 int           *rcol_exp) {
     // clang-format off
     int w_name = strlen("MODEL NAME");
@@ -800,6 +844,7 @@ static void compute_widths_from(const LsModel *ls_models, //
     w_size     = strlen("SIZE"      );
     int w_proc = strlen("PROCESSOR" );
     int w_ctx  = strlen("CONTEXT"   );
+    int w_run  = strlen("RUNNER"    );
     int w_exp  = strlen("EXPIRES"   );
 
     for (int i = 0, l; i < ps_model_cnt; i++) {
@@ -808,6 +853,7 @@ static void compute_widths_from(const LsModel *ls_models, //
         l = strlen(ps_models[i].size   ); if (l > w_size) { w_size = l; }
         l = strlen(ps_models[i].proc   ); if (l > w_proc) { w_proc = l; }
         l = strlen(ps_models[i].context); if (l > w_ctx ) { w_ctx  = l; }
+        l = strlen(ps_models[i].runner ); if (l > w_run ) { w_run  = l; }
         l = strlen(ps_models[i].expires); if (l > w_exp ) { w_exp  = l; }
     }
 
@@ -816,6 +862,7 @@ static void compute_widths_from(const LsModel *ls_models, //
     if (w_size > MAX_COL_WIDTH) { w_size = MAX_COL_WIDTH; }
     if (w_proc > MAX_COL_WIDTH) { w_proc = MAX_COL_WIDTH; }
     if (w_ctx  > MAX_COL_WIDTH) { w_ctx  = MAX_COL_WIDTH; }
+    if (w_run  > MAX_COL_WIDTH) { w_run  = MAX_COL_WIDTH; }
     if (w_exp  > MAX_COL_WIDTH) { w_exp  = MAX_COL_WIDTH; }
 
     *rcol_name = w_name + MIN_COL_PAD;
@@ -823,6 +870,7 @@ static void compute_widths_from(const LsModel *ls_models, //
     *rcol_size = w_size + MIN_COL_PAD;
     *rcol_proc = w_proc + MIN_COL_PAD;
     *rcol_ctx  = w_ctx  + MIN_COL_PAD;
+    *rcol_runner = w_run + MIN_COL_PAD;
     *rcol_exp  = w_exp  + MIN_COL_PAD;
     // clang-format on
 }
@@ -984,6 +1032,7 @@ static void update_data(void) {
     int     local_rcol_size;
     int     local_rcol_proc;
     int     local_rcol_ctx;
+    int     local_rcol_runner;
     int     local_rcol_exp;
 
     char ls_out[MAX_CMD_OUT];
@@ -1012,6 +1061,7 @@ static void update_data(void) {
                         &local_rcol_size,
                         &local_rcol_proc,
                         &local_rcol_ctx,
+                        &local_rcol_runner,
                         &local_rcol_exp);
 
     pthread_mutex_lock(&st.mutex);
@@ -1030,6 +1080,7 @@ static void update_data(void) {
     st.rcol_size    = local_rcol_size;
     st.rcol_proc    = local_rcol_proc;
     st.rcol_ctx     = local_rcol_ctx;
+    st.rcol_runner  = local_rcol_runner;
     st.rcol_exp     = local_rcol_exp;
     st.need_update  = 1; /* signal main loop to redraw */
     st.updating     = 0; /* update thread finished */
@@ -1405,7 +1456,8 @@ static void draw_running_list(void) {
     int x_size = x_id + st.rcol_id;
     int x_proc = x_size + st.rcol_size;
     int x_ctx  = x_proc + st.rcol_proc;
-    int x_exp  = x_ctx + st.rcol_ctx;
+    int x_run  = x_ctx + st.rcol_ctx;
+    int x_exp  = x_run + st.rcol_runner;
 
     for (int i = yh; i <= ylist + maxrows; i++) {
         move(i, 2);
@@ -1419,6 +1471,7 @@ static void draw_running_list(void) {
     mvprintw(yh, x_size, "SIZE"      );
     mvprintw(yh, x_proc, "PROCESSOR" );
     mvprintw(yh, x_ctx , "CONTEXT"   );
+    mvprintw(yh, x_run , "RUNNER"    );
     mvprintw(yh, x_exp , "EXPIRES"   );
     // clang-format on
     attroff(A_BOLD | COLOR_PAIR(CP_ACCENT));
@@ -1483,6 +1536,7 @@ static void draw_running_list(void) {
         mvprintw(row, x_size, "%-*.*s", st.rcol_size - 1, st.rcol_size - 1, st.ps_models[i].size   );
         mvprintw(row, x_proc, "%-*.*s", st.rcol_proc - 1, st.rcol_proc - 1, st.ps_models[i].proc   );
         mvprintw(row, x_ctx , "%-*.*s", st.rcol_ctx  - 1, st.rcol_ctx  - 1, st.ps_models[i].context);
+        mvprintw(row, x_run , "%-*.*s", st.rcol_runner - 1, st.rcol_runner - 1, st.ps_models[i].runner   );
         mvprintw(row, x_exp , "%-*.*s", st.rcol_exp  - 1, st.rcol_exp  - 1, st.ps_models[i].expires);
         // clang-format on
         attroff(COLOR_PAIR(CP_SELECTED) | COLOR_PAIR(CP_DEFAULT));
