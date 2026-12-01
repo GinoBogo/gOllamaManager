@@ -20,14 +20,13 @@ echo "Building..."
 mkdir $path/build 2>/dev/null
 cd $path/build
 
-# Set default to release if no arguments, otherwise use provided argument
-if [ $# = 0 ]; then
-    cmake $path -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=release
-else
-    cmake $path -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=$1
-fi
+# Always build in release mode
+cmake $path -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=release
 
 make -j$(nproc)
+
+# Strip debug symbols from the release executable
+strip $path/build/bin/gollama_manager 2>/dev/null || true
 
 # Copy compile_commands.json to the root path
 cp $path/build/compile_commands.json $path/

@@ -161,10 +161,10 @@ When a model list exceeds the visible terminal height:
 ./clean.sh
 ```
 
-### Full Rebuild
+### Full Release Rebuild
 
 ```bash
-./rebuild.sh release
+./release.sh
 ```
 
 ## Technical Details
