@@ -22,6 +22,12 @@
 #include "ui_draw.h"
 #include "ui_ncurses.h"
 
+#include <locale.h>  // setlocale, LC_ALL
+#include <ncurses.h> // KEY_RESIZE, getmaxyx
+#include <pthread.h> // pthread_mutex_lock/unlock
+#include <stdio.h>   // fprintf, snprintf
+#include <string.h>  // strlen
+
 // (forward declare initialize_app)
 static int initialize_app(void);
 

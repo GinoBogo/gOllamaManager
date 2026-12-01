@@ -18,6 +18,9 @@
 
 #include "strutil.h"
 
+#include <stdio.h>  // snprintf
+#include <string.h> // strcmp, strlen, strtok
+
 // -----------------------------------------------------------------------------
 // `ollama list` parsing
 // -----------------------------------------------------------------------------

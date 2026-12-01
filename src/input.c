@@ -25,6 +25,14 @@
 #include "ui_draw.h"
 #include "ui_ncurses.h"
 
+#include <ctype.h>   // isprint
+#include <stdlib.h>  // exit, system
+#include <string.h>  // memset, strlen, strstr
+#include <stddef.h>  // NULL
+#include <stdio.h>   // fflush, getchar, printf, snprintf
+#include <pthread.h> // pthread_mutex_lock/unlock, pthread_create, pthread_detach
+#include <ncurses.h> // KEY_*, getmaxyx
+
 // -----------------------------------------------------------------------------
 // Shared input dialog key handler
 // -----------------------------------------------------------------------------

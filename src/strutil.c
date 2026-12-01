@@ -18,6 +18,13 @@
 
 #include "unicode.h"
 
+#include <ctype.h>    // tolower
+#include <stddef.h>   // NULL
+#include <stdint.h>   // uint8_t
+#include <strings.h>  // strcasecmp
+#include <string.h>   // strlen
+#include <ncurses.h>  // mvprintw
+
 // -----------------------------------------------------------------------------
 // Case-insensitive string helpers
 // -----------------------------------------------------------------------------

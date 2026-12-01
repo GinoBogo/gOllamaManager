@@ -20,6 +20,10 @@
 #include "parser.h"
 #include "shell.h"
 
+#include <stddef.h>  // NULL
+#include <pthread.h> // pthread_t, pthread_create, pthread_join, pthread_mutex_lock/unlock
+#include <string.h>  // memcpy
+
 // -----------------------------------------------------------------------------
 // Thread entry points
 // -----------------------------------------------------------------------------

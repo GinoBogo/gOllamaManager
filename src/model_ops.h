@@ -17,8 +17,7 @@
 #ifndef MODEL_OPS_H
 #define MODEL_OPS_H
 
-#include "config.h"
-#include "types.h"
+#include <stdbool.h> // bool
 
 // -----------------------------------------------------------------------------
 // Model operations

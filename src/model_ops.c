@@ -19,6 +19,9 @@
 #include "app_state.h"
 #include "shell.h"
 
+#include <stdio.h>  // snprintf
+#include <string.h> // memcpy, strchr, strlen
+
 // -----------------------------------------------------------------------------
 // Remove model
 // -----------------------------------------------------------------------------

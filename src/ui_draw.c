@@ -19,6 +19,13 @@
 #include "app_state.h"
 #include "strutil.h"
 
+#include <stdarg.h>  // va_list, va_start, va_end
+#include <stddef.h>  // NULL
+#include <stdio.h>   // snprintf
+#include <string.h>  // strcmp, strlen
+#include <pthread.h> // pthread_mutex_lock/unlock
+#include <ncurses.h> // ACS_*, mvprintw
+
 // -----------------------------------------------------------------------------
 // Dialog box
 // -----------------------------------------------------------------------------

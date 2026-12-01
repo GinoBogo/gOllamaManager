@@ -19,19 +19,7 @@
 
 #define _XOPEN_SOURCE 600 // POSIX.1-2001 (or use 700 for newer)
 //
-#include <ctype.h>   // isprint, tolower
-#include <locale.h>  // LC_ALL, setlocale
-#include <ncurses.h> // ACS_HLINE, ACS_LLCORNER, ACS_LRCORNER, ACS_LTEE, ACS_RTEE ...
-#include <pthread.h> // pthread_create, pthread_detach, pthread_mutex_destroy, ...
-#include <stdarg.h>  // va_list, va_start, va_end
-#include <stdbool.h> // bool, false, true
-#include <stdint.h>  // uint8_t, uint32_t
-#include <stdio.h>   // FILE, fflush, fgets, fprintf, getchar, ...
-#include <stdlib.h>  // WEXITSTATUS, WIFEXITED, exit, getenv, mbstowcs, system
-#include <string.h>  // memcpy, memset, strcmp, strlen, strtok, ...
-#include <strings.h> // strcasecmp
-#include <unistd.h>  // NULL, chdir, getcwd
-#include <wchar.h>   // wchar_t, wcswidth
+// Standard headers are included by the headers/sources that use them.
 
 // -----------------------------------------------------------------------------
 // Constants

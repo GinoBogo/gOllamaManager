@@ -16,6 +16,10 @@
 
 #include "app_state.h"
 
+#include <stddef.h>  // NULL
+#include <pthread.h> // pthread_mutex_init, pthread_mutex_destroy
+#include <string.h>  // memset
+
 // -----------------------------------------------------------------------------
 // Global application state definition
 // -----------------------------------------------------------------------------

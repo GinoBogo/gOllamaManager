@@ -16,7 +16,10 @@
 
 #include "shell.h"
 
-#include "app_state.h"
+#include <stdbool.h> // bool
+#include <stdio.h>   // fflush, fgets, FILE, printf
+#include <stdlib.h>  // system? 
+#include <unistd.h>  // chdir, getcwd
 
 // -----------------------------------------------------------------------------
 // Terminal helpers

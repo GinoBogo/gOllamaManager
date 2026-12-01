@@ -20,6 +20,10 @@
 #include "ui_draw.h"
 #include "unicode.h"
 
+#include <ncurses.h> // mvprintw
+#include <stdio.h>   // snprintf
+#include <string.h>  // strlen
+
 // -----------------------------------------------------------------------------
 // Info dialog
 // -----------------------------------------------------------------------------

@@ -17,7 +17,8 @@
 #ifndef UNICODE_H
 #define UNICODE_H
 
-#include "config.h"
+#include <stddef.h> // size_t
+#include <stdint.h> // uint32_t
 
 // -----------------------------------------------------------------------------
 // Unicode / UTF-8 helpers
