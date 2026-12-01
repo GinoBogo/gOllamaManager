@@ -86,7 +86,7 @@ int main(void) {
                 getmaxyx(stdscr, rows, cols);
                 resize_term(rows, cols);
                 full_update();
-                draw_info_dialog();   // declared in ui_dialogs.h; include below
+                draw_info_dialog(); // declared in ui_dialogs.h; include below
                 refresh();
                 continue;
             }

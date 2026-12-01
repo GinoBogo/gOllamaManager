@@ -31,8 +31,7 @@
  * @param[in] draw_fn Function that redraws the dialog.
  * @param[in] enter_fn Function that handles a confirmed (ENTER) submission.
  */
-void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
-                             void (*enter_fn)(void));
+void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void), void (*enter_fn)(void));
 
 /**
  * @brief Handle keyboard input for the pull dialog.
@@ -52,7 +51,8 @@ void handle_confirm_dialog_keys(void);
 /**
  * @brief Get the name of the currently selected model (filtered).
  *
- * @param[out] out_buf Destination buffer (must have at least MAX_NAME_LEN bytes).
+ * @param[out] out_buf Destination buffer (must have at least MAX_NAME_LEN
+ * bytes).
  * @return 1 if a name was copied, 0 if none selected.
  */
 int get_selected_model_name(char *out_buf);

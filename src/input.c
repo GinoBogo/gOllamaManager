@@ -15,6 +15,7 @@
 /* ************************************************************************** */
 
 #include "input.h"
+
 #include "app_state.h"
 #include "data.h"
 #include "model_ops.h"
@@ -28,13 +29,13 @@
 // Shared input dialog key handler
 // -----------------------------------------------------------------------------
 
-void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
-                             void (*enter_fn)(void)) {
+void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void), void (*enter_fn)(void)) {
     int ch = getch();
     if (ch == 27) { // ESCAPE
         *active_flag = 0;
         memset(st.dialog_input, 0, sizeof(st.dialog_input));
         st.dialog_cursor = 0;
+        st.dialog_scroll = 0;
         st.dialog_insert = 1;
         full_update();
         return;
@@ -44,7 +45,9 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
         return;
     }
 
-    int len = (int)strlen(st.dialog_input);
+    int len         = (int)strlen(st.dialog_input);
+    int field_width = 64 - (2 * 11);
+    int visible     = field_width - 1;
 
     switch (ch) {
         case KEY_RESIZE:
@@ -58,6 +61,13 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
         case KEY_LEFT:
             if (st.dialog_cursor > 0) {
                 st.dialog_cursor--;
+                /* Scroll left when cursor reaches the left edge */
+                if (st.dialog_cursor <= st.dialog_scroll) {
+                    st.dialog_scroll = st.dialog_cursor;
+                }
+                if (st.dialog_scroll < 0) {
+                    st.dialog_scroll = 0;
+                }
                 draw_fn();
                 refresh();
             }
@@ -66,6 +76,16 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
         case KEY_RIGHT:
             if (st.dialog_cursor < len) {
                 st.dialog_cursor++;
+                /* Scroll right when cursor reaches the right edge */
+                if (st.dialog_cursor > st.dialog_scroll + visible) {
+                    st.dialog_scroll = st.dialog_cursor - visible + 1;
+                    if (st.dialog_scroll + visible > len) {
+                        st.dialog_scroll = len - visible;
+                    }
+                    if (st.dialog_scroll < 0) {
+                        st.dialog_scroll = 0;
+                    }
+                }
                 draw_fn();
                 refresh();
             }
@@ -73,12 +93,19 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
 
         case KEY_HOME:
             st.dialog_cursor = 0;
+            st.dialog_scroll = 0;
             draw_fn();
             refresh();
             break;
 
         case KEY_END:
             st.dialog_cursor = len;
+            /* Ensure cursor is visible at the right edge */
+            if (len > visible) {
+                st.dialog_scroll = len - visible;
+            } else {
+                st.dialog_scroll = 0;
+            }
             draw_fn();
             refresh();
             break;
@@ -87,6 +114,14 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
             if (st.dialog_cursor < len) {
                 for (int i = st.dialog_cursor; i < len; i++) {
                     st.dialog_input[i] = st.dialog_input[i + 1];
+                }
+                /* Clamp scroll after text shrinks */
+                int new_len = (int)strlen(st.dialog_input);
+                if (st.dialog_scroll + visible > new_len) {
+                    st.dialog_scroll = new_len - visible;
+                    if (st.dialog_scroll < 0) {
+                        st.dialog_scroll = 0;
+                    }
                 }
                 draw_fn();
                 refresh();
@@ -101,6 +136,13 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
                     st.dialog_input[i - 1] = st.dialog_input[i];
                 }
                 st.dialog_cursor--;
+                /* Scroll left when cursor reaches the left edge */
+                if (st.dialog_cursor < st.dialog_scroll) {
+                    st.dialog_scroll = st.dialog_cursor;
+                    if (st.dialog_scroll < 0) {
+                        st.dialog_scroll = 0;
+                    }
+                }
                 draw_fn();
                 refresh();
             }
@@ -122,6 +164,13 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
                         }
                         st.dialog_input[st.dialog_cursor] = (char)ch;
                         st.dialog_cursor++;
+                        /* Scroll right to keep cursor visible */
+                        if (st.dialog_cursor > st.dialog_scroll + visible) {
+                            st.dialog_scroll = st.dialog_cursor - visible + 1;
+                            if (st.dialog_scroll < 0) {
+                                st.dialog_scroll = 0;
+                            }
+                        }
                         draw_fn();
                         refresh();
                     }
@@ -130,6 +179,13 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
                     if (st.dialog_cursor < len) {
                         st.dialog_input[st.dialog_cursor] = (char)ch;
                         st.dialog_cursor++;
+                        /* Scroll right to keep cursor visible */
+                        if (st.dialog_cursor > st.dialog_scroll + visible) {
+                            st.dialog_scroll = st.dialog_cursor - visible + 1;
+                            if (st.dialog_scroll < 0) {
+                                st.dialog_scroll = 0;
+                            }
+                        }
                         draw_fn();
                         refresh();
                     } else if (len < MAX_NAME_LEN - 1) {
@@ -137,6 +193,13 @@ void handle_input_dialog_keys(int *active_flag, void (*draw_fn)(void),
                         st.dialog_input[len]     = (char)ch;
                         st.dialog_input[len + 1] = '\0';
                         st.dialog_cursor++;
+                        /* Scroll right to keep cursor visible */
+                        if (st.dialog_cursor > st.dialog_scroll + visible) {
+                            st.dialog_scroll = st.dialog_cursor - visible + 1;
+                            if (st.dialog_scroll < 0) {
+                                st.dialog_scroll = 0;
+                            }
+                        }
                         draw_fn();
                         refresh();
                     }
@@ -179,6 +242,7 @@ void search_dialog_enter(void) {
     st.show_search = 0;
     memset(st.dialog_input, 0, sizeof(st.dialog_input));
     st.dialog_cursor = 0;
+    st.dialog_scroll = 0;
     st.dialog_insert = 1;
     full_update();
     log_msg("Search filter: %s", strlen(st.filter) ? st.filter : "(cleared)");
@@ -292,12 +356,20 @@ void execute_pull_model(const char *model_name) {
     clear_term();
 
     printf("\n");
-    printf("┌─────────────────────────────────────────────────────────────────────┐\n");
-    printf("│                            PULLING MODEL                            │\n");
-    printf("└─────────────────────────────────────────────────────────────────────┘\n");
+    printf(
+        "┌────────────────────────────────────────────────────────────────────"
+        "─┐\n");
+    printf(
+        "│                            PULLING MODEL                           "
+        " │\n");
+    printf(
+        "└────────────────────────────────────────────────────────────────────"
+        "─┘\n");
     printf("\n");
     printf("Model: %s\n", model_name);
-    printf("───────────────────────────────────────────────────────────────────────\n");
+    printf(
+        "─────────────────────────────────────────────────────────────────────"
+        "──\n");
     fflush(stdout);
 
     int ret = system(cmd);
@@ -317,6 +389,7 @@ void execute_pull_model(const char *model_name) {
     st.pulling = 0;
     memset(st.dialog_input, 0, sizeof(st.dialog_input));
     st.dialog_cursor = 0;
+    st.dialog_scroll = 0;
     st.dialog_insert = 1;
     snprintf(st.status, sizeof(st.status), "Pull complete");
     snprintf(st.logmsg, sizeof(st.logmsg), "Pulled model: %s", model_name);
@@ -334,12 +407,20 @@ void execute_run_model(const char *model_name) {
     clear_term();
 
     printf("\n");
-    printf("┌─────────────────────────────────────────────────────────────────────┐\n");
-    printf("│                            RUNNING MODEL                            │\n");
-    printf("└─────────────────────────────────────────────────────────────────────┘\n");
+    printf(
+        "┌────────────────────────────────────────────────────────────────────"
+        "─┐\n");
+    printf(
+        "│                            RUNNING MODEL                           "
+        " │\n");
+    printf(
+        "└────────────────────────────────────────────────────────────────────"
+        "─┘\n");
     printf("\n");
     printf("Model: %s\n", model_name);
-    printf("───────────────────────────────────────────────────────────────────────\n");
+    printf(
+        "─────────────────────────────────────────────────────────────────────"
+        "──\n");
     fflush(stdout);
 
     int ret = system(cmd);
@@ -358,6 +439,7 @@ void execute_run_model(const char *model_name) {
     update_data();
     memset(st.dialog_input, 0, sizeof(st.dialog_input));
     st.dialog_cursor = 0;
+    st.dialog_scroll = 0;
     st.dialog_insert = 1;
     snprintf(st.status, sizeof(st.status), "Run complete");
     snprintf(st.logmsg, sizeof(st.logmsg), "Ran model: %s", model_name);
@@ -521,6 +603,7 @@ void handle_main_keys(int ch) {
         case 'P':
             memset(st.dialog_input, 0, sizeof(st.dialog_input));
             st.dialog_cursor = 0;
+            st.dialog_scroll = 0;
             st.dialog_insert = 1;
             st.show_dialog   = 1;
             draw_pull_dialog();
@@ -562,6 +645,7 @@ void handle_main_keys(int ch) {
         case '/':
             memset(st.dialog_input, 0, sizeof(st.dialog_input));
             st.dialog_cursor = 0;
+            st.dialog_scroll = 0;
             st.dialog_insert = 1;
             st.show_search   = 1;
             draw_search_dialog();

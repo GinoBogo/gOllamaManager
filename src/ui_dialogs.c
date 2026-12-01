@@ -15,6 +15,7 @@
 /* ************************************************************************** */
 
 #include "ui_dialogs.h"
+
 #include "app_state.h"
 #include "ui_draw.h"
 #include "unicode.h"
@@ -63,7 +64,7 @@ void draw_info_dialog(void) {
 // Generic input dialog
 // -----------------------------------------------------------------------------
 
-void draw_input_dialog(const char *title, const char *hint) {
+void draw_input_dialog(const char *title, const char *label, const char *hint) {
     int w  = 64;
     int h  = 6;
     int sy = (rows - h) / 2;
@@ -72,33 +73,60 @@ void draw_input_dialog(const char *title, const char *hint) {
     draw_dialog_box(w, h, sy, sx, title);
 
     attron(COLOR_PAIR(CP_DIALOG));
-    mvprintw(sy + 2, sx + 3, "Model:");
+    mvprintw(sy + 2, sx + 3, "%s", label);
     attroff(COLOR_PAIR(CP_DIALOG));
 
-    int field_xpad  = 10;
+    int field_xpad  = 11;
     int field_start = sx + field_xpad;
     int field_width = w - (2 * field_xpad);
 
-    /* Clear input field and print current buffer */
+    /* Clear input field */
     attron(COLOR_PAIR(CP_ACCENT));
     for (int i = 0; i < field_width; i++) {
         mvaddch(sy + 2, field_start + i, ' ');
     }
-    mvprintw(sy + 2, field_start, "%-*.*s", field_width - 1, field_width - 1, st.dialog_input);
+
+    /* Print visible portion of input, accounting for scroll */
+    int scroll    = st.dialog_scroll;
+    int len       = (int)strlen(st.dialog_input);
+    int visible   = field_width - 1;
+    int start_idx = 0;
+
+    if (scroll > 0 && len > visible) {
+        start_idx = scroll > len - visible ? len - visible : scroll;
+    }
+
+    const char *print_start = st.dialog_input + start_idx;
+    int         print_len   = len - start_idx;
+    if (print_len > visible) {
+        print_len = visible;
+    }
+
+    mvprintw(sy + 2, field_start, "%-*.*s", visible, print_len, print_start);
     attroff(COLOR_PAIR(CP_ACCENT));
 
     /* Draw block cursor at dialog_cursor */
-    int cursor_pos = st.dialog_cursor;
-    if (cursor_pos >= field_width - 1) {
-        cursor_pos = field_width - 1;
+    int cursor_pos = st.dialog_cursor - start_idx;
+    if (cursor_pos < 0) {
+        cursor_pos = 0;
+    }
+    if (cursor_pos > visible) {
+        cursor_pos = visible;
     }
     attron(A_REVERSE);
-    if (cursor_pos < (int)strlen(st.dialog_input)) {
-        mvaddch(sy + 2, field_start + cursor_pos, st.dialog_input[cursor_pos]);
+    if (cursor_pos < visible && cursor_pos < (int)strlen(st.dialog_input + start_idx)) {
+        mvaddch(sy + 2, field_start + cursor_pos, *(st.dialog_input + start_idx + cursor_pos));
     } else {
         mvaddch(sy + 2, field_start + cursor_pos, ' ');
     }
     attroff(A_REVERSE);
+
+    /* Scroll indicators: always reserve space; show < / > when hidden text
+     * exists, space otherwise */
+    attron(COLOR_PAIR(CP_ACCENT) | A_BOLD);
+    mvaddch(sy + 2, field_start - 1, (scroll > 0) ? '<' : ' ');
+    mvaddch(sy + 2, field_start + field_width, (scroll + visible < len) ? '>' : ' ');
+    attroff(COLOR_PAIR(CP_ACCENT) | A_BOLD);
 
     attron(COLOR_PAIR(CP_ACCENT));
     int hint_len = (int)strlen(hint);
@@ -107,11 +135,11 @@ void draw_input_dialog(const char *title, const char *hint) {
 }
 
 void draw_pull_dialog(void) {
-    draw_input_dialog("PULL MODEL", "Press ENTER to pull, ESC to cancel");
+    draw_input_dialog("PULL MODEL", "Model:", "Press ENTER to pull, ESC to cancel");
 }
 
 void draw_search_dialog(void) {
-    draw_input_dialog("SEARCH MODEL", "Press ENTER to search, ESC to cancel");
+    draw_input_dialog("SEARCH MODEL", "Search:", "Press ENTER to search, ESC to cancel");
 }
 
 // -----------------------------------------------------------------------------

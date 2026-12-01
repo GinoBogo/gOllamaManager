@@ -29,12 +29,13 @@
 void draw_info_dialog(void);
 
 /**
- * @brief Draw a generic text-input dialog with a title and a footer hint.
+ * @brief Draw a generic text-input dialog with a title, label, and footer hint.
  *
  * @param[in] title Null-terminated title string.
+ * @param[in] label Null-terminated label shown to the left of the input field.
  * @param[in] hint  Null-terminated footer hint string.
  */
-void draw_input_dialog(const char *title, const char *hint);
+void draw_input_dialog(const char *title, const char *label, const char *hint);
 
 /**
  * @brief Draw the pull model dialog with text input.

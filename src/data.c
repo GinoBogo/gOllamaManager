@@ -15,6 +15,7 @@
 /* ************************************************************************** */
 
 #include "data.h"
+
 #include "app_state.h"
 #include "parser.h"
 #include "shell.h"
@@ -67,11 +68,20 @@ void update_data(void) {
 
     parse_ps_into(ps_out, local_ps_models, &local_ps_model_cnt);
 
-    compute_widths_from(local_ls_models, local_ls_model_cnt,
-                        local_ps_models, local_ps_model_cnt,
-                        &local_col_name, &local_col_id, &local_col_size, &local_col_date,
-                        &local_rcol_name, &local_rcol_id, &local_rcol_size,
-                        &local_rcol_proc, &local_rcol_ctx, &local_rcol_runner,
+    compute_widths_from(local_ls_models,
+                        local_ls_model_cnt,
+                        local_ps_models,
+                        local_ps_model_cnt,
+                        &local_col_name,
+                        &local_col_id,
+                        &local_col_size,
+                        &local_col_date,
+                        &local_rcol_name,
+                        &local_rcol_id,
+                        &local_rcol_size,
+                        &local_rcol_proc,
+                        &local_rcol_ctx,
+                        &local_rcol_runner,
                         &local_rcol_exp);
 
     pthread_mutex_lock(&st.mutex);

@@ -15,6 +15,7 @@
 /* ************************************************************************** */
 
 #include "parser.h"
+
 #include "strutil.h"
 
 // -----------------------------------------------------------------------------
@@ -109,9 +110,9 @@ void parse_ps_into(const char *out, PsModel *dest, int *cnt) {
     char work[MAX_CMD_OUT];
     snprintf(work, sizeof(work), "%s", out);
 
-    char *line = strtok(work, "\n\r");
-    int   ln   = 0;
-    int   c    = 0;
+    char *line       = strtok(work, "\n\r");
+    int   ln         = 0;
+    int   c          = 0;
     int   has_runner = 0;
 
     while (line && c < MAX_MODELS) {
@@ -223,12 +224,21 @@ void parse_ps_into(const char *out, PsModel *dest, int *cnt) {
 // Dynamic column width calculation
 // -----------------------------------------------------------------------------
 
-void compute_widths_from(const LsModel *ls_models, int ls_model_cnt,
-                        const PsModel *ps_models, int ps_model_cnt,
-                        int *col_name, int *col_id, int *col_size, int *col_date,
-                        int *rcol_name, int *rcol_id, int *rcol_size,
-                        int *rcol_proc, int *rcol_ctx, int *rcol_runner,
-                        int *rcol_exp) {
+void compute_widths_from(const LsModel *ls_models,
+                         int            ls_model_cnt,
+                         const PsModel *ps_models,
+                         int            ps_model_cnt,
+                         int           *col_name,
+                         int           *col_id,
+                         int           *col_size,
+                         int           *col_date,
+                         int           *rcol_name,
+                         int           *rcol_id,
+                         int           *rcol_size,
+                         int           *rcol_proc,
+                         int           *rcol_ctx,
+                         int           *rcol_runner,
+                         int           *rcol_exp) {
     // clang-format off
     int w_name = strlen("MODEL NAME");
     int w_id   = strlen("ID"        );
