@@ -62,6 +62,21 @@ endif()
 find_library(LIB_PTHREAD pthread)
 find_library(LIB_NCURSES ncursesw)
 
-add_executable(gollama_manager "gollama_manager.c")
+set(GOLLAMA_SOURCES
+    src/app_state.c
+    src/strutil.c
+    src/unicode.c
+    src/shell.c
+    src/parser.c
+    src/model_ops.c
+    src/data.c
+    src/ui_ncurses.c
+    src/ui_draw.c
+    src/ui_dialogs.c
+    src/input.c
+    src/main.c
+)
+add_executable(gollama_manager ${GOLLAMA_SOURCES})
+target_include_directories(gollama_manager PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 target_link_libraries(gollama_manager ${LIB_PTHREAD} ${LIB_NCURSES})

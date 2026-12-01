@@ -183,6 +183,14 @@ When a model list exceeds the visible terminal height:
 - **Format-agnostic parsing**: Size fields tolerate both single-token (`4.5GB`) and two-token (`4.5 GB`) formats, as well as cloud model placeholders (`-`)
 - **Resize handling**: All dialogs (pull, search, confirm, info) respond correctly to terminal resize events
 
+### Source Layout
+
+The source code is organized under `src/` into small, logically grouped modules
+(`config`, `types`, `app_state`, `strutil`, `unicode`, `shell`, `parser`,
+`model_ops`, `data`, `ui_ncurses`, `ui_draw`, `ui_dialogs`, `input`, `main`).
+Each public function is documented with Doxygen comments in the corresponding
+header under `src/`.
+
 ## License
 
 MIT License
