@@ -27,6 +27,7 @@
 
 #define MAX_MODELS      256
 #define MAX_NAME_LEN    128
+#define MAX_VERSION_LEN 32
 #define MAX_ID_LEN      64
 #define MAX_SIZE_LEN    32
 #define MAX_DATE_LEN    64

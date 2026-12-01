@@ -73,7 +73,7 @@ void draw_header(void) {
         // Clear row 0 and row 3 with spaces
         mvhline(0, 0, ' ', cols);
         mvhline(3, 0, ' ', cols);
-        mvprintw(1, 2, " OLLAMA MODEL MANAGER v%s ", APP_VERSION);
+        mvprintw(1, 2, " OLLAMA (%s) MODELS MANAGER v%s ", st.ollama_version, APP_VERSION);
         attroff(A_BOLD);
 
         if (strlen(st.status)) {

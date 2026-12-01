@@ -37,6 +37,7 @@ static int initialize_app(void);
 
 static int initialize_app(void) {
     setlocale(LC_ALL, "");
+    app_state_init();
 
     char test[256];
     run_cmd("ollama --version 2>/dev/null", test, sizeof(test));
@@ -45,7 +46,20 @@ static int initialize_app(void) {
         return 1;
     }
 
-    app_state_init();
+    // Parse version from "ollama version is <version>"
+    char *version_ptr = strstr(test, "is ");
+    if (version_ptr) {
+        version_ptr += 3; // Move past "is "
+        // Remove trailing newline/carriage return
+        version_ptr[strcspn(version_ptr, "\r\n")] = 0;
+        strncpy(st.ollama_version, version_ptr, sizeof(st.ollama_version) - 1);
+    } else {
+        // Fallback: strip newline and use whole string if "is " not found
+        test[strcspn(test, "\r\n")] = 0;
+        strncpy(st.ollama_version, test, sizeof(st.ollama_version) - 1);
+    }
+    st.ollama_version[sizeof(st.ollama_version) - 1] = '\0';
+
     st.dialog_insert    = 1; // default to insert mode
     st.ls_scroll_offset = 0;
     st.ps_scroll_offset = 0;
