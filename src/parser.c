@@ -88,7 +88,7 @@ void parse_ls_into(const char *out, LsModel *dest, int *cnt) {
         char date_buf[MAX_DATE_LEN] = "";
 
         int off = 0;
-        for (int i = start_index; i < n; i++) {
+        for (int i = start_index; i < n && off < MAX_DATE_LEN - 1; i++) {
             if (i > start_index) {
                 off += snprintf(date_buf + off, MAX_DATE_LEN - off, " ");
             }
@@ -131,6 +131,10 @@ void parse_ps_into(const char *out, PsModel *dest, int *cnt) {
             continue;
         }
 
+        if (ln == 1 && !has_runner && str_casestr(line, "RUNNER") != NULL) {
+            has_runner = 1;
+        }
+
         char *tok[30];
         int   n = 0;
         char *save;
@@ -149,7 +153,7 @@ void parse_ps_into(const char *out, PsModel *dest, int *cnt) {
            RUNNER is one token (only when has_runner)
            EXPIRES/UNTIL is all remaining tokens
         */
-        if (n < (has_runner ? 8 : 7)) {
+        if (n < (has_runner ? 7 : 6)) {
             line = strtok(NULL, "\n\r");
             ln++;
             continue;
@@ -205,7 +209,7 @@ void parse_ps_into(const char *out, PsModel *dest, int *cnt) {
         char exp_buf[MAX_DATE_LEN] = "";
 
         int off = 0;
-        for (int i = idx; i < n; i++) {
+        for (int i = idx; i < n && off < MAX_DATE_LEN - 1; i++) {
             if (i > idx) {
                 off += snprintf(exp_buf + off, MAX_DATE_LEN - off, " ");
             }
