@@ -78,5 +78,8 @@ set(GOLLAMA_SOURCES
 )
 add_executable(gollama_manager ${GOLLAMA_SOURCES})
 target_include_directories(gollama_manager PRIVATE ${CMAKE_SOURCE_DIR}/src)
+# Feature-test macro must be defined before any system header. Setting it here
+# keeps the build correct even if source include order is reformatted.
+target_compile_definitions(gollama_manager PRIVATE _XOPEN_SOURCE=600)
 
 target_link_libraries(gollama_manager ${LIB_PTHREAD} ${LIB_NCURSES})

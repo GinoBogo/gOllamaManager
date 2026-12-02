@@ -16,13 +16,13 @@
 
 #include "ui_dialogs.h"
 
-#include "app_state.h"
-#include "ui_draw.h"
-#include "unicode.h"
-
 #include <ncurses.h> // mvprintw
 #include <stdio.h>   // snprintf
 #include <string.h>  // strlen
+
+#include "app_state.h"
+#include "ui_draw.h"
+#include "unicode.h"
 
 // -----------------------------------------------------------------------------
 // Info dialog

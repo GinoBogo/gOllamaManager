@@ -14,6 +14,12 @@
 */
 /* ************************************************************************** */
 
+#include <locale.h>  // setlocale, LC_ALL
+#include <ncurses.h> // KEY_RESIZE, getmaxyx
+#include <pthread.h> // pthread_mutex_lock/unlock
+#include <stdio.h>   // fprintf, snprintf
+#include <string.h>  // strlen
+
 #include "app_state.h"
 #include "data.h"
 #include "input.h"
@@ -21,12 +27,6 @@
 #include "ui_dialogs.h"
 #include "ui_draw.h"
 #include "ui_ncurses.h"
-
-#include <locale.h>  // setlocale, LC_ALL
-#include <ncurses.h> // KEY_RESIZE, getmaxyx
-#include <pthread.h> // pthread_mutex_lock/unlock
-#include <stdio.h>   // fprintf, snprintf
-#include <string.h>  // strlen
 
 // (forward declare initialize_app)
 static int initialize_app(void);
@@ -85,7 +85,7 @@ int main(void) {
 
     int ch;
 
-    while (1) {
+    while (!st.quit) {
         pthread_mutex_lock(&st.mutex);
         int need_update = st.need_update;
         pthread_mutex_unlock(&st.mutex);
@@ -139,7 +139,18 @@ int main(void) {
         handle_main_keys(ch);
     }
 
+    /* Wait for any background update before tearing down shared state. */
+    pthread_mutex_lock(&st.mutex);
+    int       has_update = st.update_tid_valid;
+    pthread_t update_tid = st.update_tid;
+    pthread_mutex_unlock(&st.mutex);
+
+    if (has_update) {
+        pthread_join(update_tid, NULL);
+    }
+
     ui_cleanup();
+    printf("\nGoodbye.\n");
     app_state_destroy();
     return 0;
 }

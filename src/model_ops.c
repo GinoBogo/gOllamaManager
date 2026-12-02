@@ -16,23 +16,21 @@
 
 #include "model_ops.h"
 
-#include "app_state.h"
-#include "shell.h"
-
 #include <stdio.h>  // snprintf
 #include <string.h> // memcpy, strchr, strlen
+
+#include "app_state.h"
+#include "shell.h"
 
 // -----------------------------------------------------------------------------
 // Remove model
 // -----------------------------------------------------------------------------
 
 void remove_model(const char *name) {
-    char cmd[MAX_LINE_LEN];
-    char out[MAX_LOG_LEN - 32];
+    char        out[MAX_LOG_LEN - 32];
+    const char *argv[] = {"ollama", "rm", name, NULL};
 
-    snprintf(cmd, sizeof(cmd), "ollama rm %s 2>&1", name);
-
-    int ret = run_cmd(cmd, out, sizeof(out));
+    int ret = run_cmd_argv(argv, out, sizeof(out));
     if (ret == 0) {
         snprintf(st.logmsg, sizeof(st.logmsg), "Removed model: %s", name);
         snprintf(st.status, sizeof(st.status), "Model removed");
@@ -51,12 +49,10 @@ void remove_model(const char *name) {
 // -----------------------------------------------------------------------------
 
 void stop_model(const char *name) {
-    char cmd[MAX_LINE_LEN];
-    char out[MAX_LOG_LEN - 32];
+    char        out[MAX_LOG_LEN - 32];
+    const char *argv[] = {"ollama", "stop", name, NULL};
 
-    snprintf(cmd, sizeof(cmd), "ollama stop %s 2>&1", name);
-
-    int ret = run_cmd(cmd, out, sizeof(out));
+    int ret = run_cmd_argv(argv, out, sizeof(out));
     if (ret == 0) {
         snprintf(st.logmsg, sizeof(st.logmsg), "Stopped model: %s", name);
         snprintf(st.status, sizeof(st.status), "Model stopped");
@@ -75,11 +71,9 @@ void stop_model(const char *name) {
 // -----------------------------------------------------------------------------
 
 void show_info(const char *name) {
-    char cmd[MAX_LINE_LEN];
+    const char *argv[] = {"ollama", "show", name, NULL};
 
-    snprintf(cmd, sizeof(cmd), "ollama show %s 2>&1", name);
-
-    run_cmd(cmd, st.info_out, sizeof(st.info_out));
+    run_cmd_argv(argv, st.info_out, sizeof(st.info_out));
     st.show_info = 1;
 }
 
@@ -87,12 +81,12 @@ void show_info(const char *name) {
 // Fetch username
 // -----------------------------------------------------------------------------
 
-bool fetch_username(void) {
-    char out[512];
-
-    run_cmd("ollama login 2>&1", out, sizeof(out));
-
+bool fetch_username(const char *out) {
     st.username[0] = '\0';
+
+    if (!out) {
+        return false;
+    }
 
     const char *p = strchr(out, '\'');
     if (p) {

@@ -17,10 +17,10 @@
 #ifndef STRUTIL_H
 #define STRUTIL_H
 
-#include "config.h"
-
-#include <stddef.h>  // size_t
 #include <stdbool.h> // bool
+#include <stddef.h>  // size_t
+
+#include "config.h"
 
 // -----------------------------------------------------------------------------
 // String helpers

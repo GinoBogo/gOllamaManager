@@ -16,14 +16,15 @@
 
 #include "strutil.h"
 
-#include "unicode.h"
+#include <ctype.h>   // tolower
+#include <ncurses.h> // mvprintw
+#include <stddef.h>  // NULL
+#include <stdint.h>  // uint8_t
+#include <string.h>  // strlen
+#include <strings.h> // strcasecmp
 
-#include <ctype.h>    // tolower
-#include <stddef.h>   // NULL
-#include <stdint.h>   // uint8_t
-#include <strings.h>  // strcasecmp
-#include <string.h>   // strlen
-#include <ncurses.h>  // mvprintw
+#include "app_state.h"
+#include "unicode.h"
 
 // -----------------------------------------------------------------------------
 // Case-insensitive string helpers
@@ -110,4 +111,7 @@ void print_hint(int *x, const int y, const char *text, bool active) {
     attroff(COLOR_PAIR(CP_ACCENT) | A_DIM);
 
     *x += (int)utf8_strlen(text) + 2;
+    if (cols > 0 && *x >= cols) {
+        *x = cols - 1;
+    }
 }

@@ -16,15 +16,15 @@
 
 #include "ui_draw.h"
 
-#include "app_state.h"
-#include "strutil.h"
-
+#include <ncurses.h> // ACS_*, mvprintw
+#include <pthread.h> // pthread_mutex_lock/unlock
 #include <stdarg.h>  // va_list, va_start, va_end
 #include <stddef.h>  // NULL
 #include <stdio.h>   // snprintf
 #include <string.h>  // strcmp, strlen
-#include <pthread.h> // pthread_mutex_lock/unlock
-#include <ncurses.h> // ACS_*, mvprintw
+
+#include "app_state.h"
+#include "strutil.h"
 
 // -----------------------------------------------------------------------------
 // Dialog box
@@ -453,7 +453,10 @@ void draw_status_bar(void) {
     const int user_label_w = 6;  /* "User: " */
 
     int user_x = cols - user_field_w - user_label_w - 2;
-    int log_w  = user_x - 7 - 2; /* remaining width for the log message */
+    if (user_x < 0) {
+        user_x = 0;
+    }
+    int log_w = user_x - 7 - 2; /* remaining width for the log message */
     if (log_w < 0) {
         log_w = 0;
     }

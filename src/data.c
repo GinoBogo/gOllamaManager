@@ -16,13 +16,14 @@
 
 #include "data.h"
 
+#include <pthread.h> // pthread_t, pthread_create, pthread_join, pthread_mutex_lock/unlock
+#include <stddef.h>  // NULL
+#include <stdio.h>   // snprintf
+#include <string.h>  // memcpy
+
 #include "app_state.h"
 #include "parser.h"
 #include "shell.h"
-
-#include <stddef.h>  // NULL
-#include <pthread.h> // pthread_t, pthread_create, pthread_join, pthread_mutex_lock/unlock
-#include <string.h>  // memcpy
 
 // -----------------------------------------------------------------------------
 // Thread entry points
@@ -43,6 +44,16 @@ void *ps_thread(void *arg) {
 // -----------------------------------------------------------------------------
 
 void update_data(void) {
+    /* Serialize updates: a background refresh and a synchronous one must not
+     * run at the same time (both spawn ls/ps workers and mutate shared state). */
+    pthread_mutex_lock(&st.mutex);
+    if (st.updating) {
+        pthread_mutex_unlock(&st.mutex);
+        return;
+    }
+    st.updating = 1;
+    pthread_mutex_unlock(&st.mutex);
+
     LsModel local_ls_models[MAX_MODELS];
     PsModel local_ps_models[MAX_MODELS];
     int     local_ls_model_cnt = 0;
@@ -63,10 +74,25 @@ void update_data(void) {
     char ps_out[MAX_CMD_OUT];
 
     pthread_t t1, t2;
-    pthread_create(&t1, NULL, ls_thread, ls_out);
-    pthread_create(&t2, NULL, ps_thread, ps_out);
-    pthread_join(t1, NULL);
-    pthread_join(t2, NULL);
+    int       t1_started = (pthread_create(&t1, NULL, ls_thread, ls_out) == 0);
+    int       t2_started = (pthread_create(&t2, NULL, ps_thread, ps_out) == 0);
+
+    /* Join whichever workers actually started (never join a failed handle) */
+    if (t1_started) {
+        pthread_join(t1, NULL);
+    }
+    if (t2_started) {
+        pthread_join(t2, NULL);
+    }
+
+    if (!t1_started || !t2_started) {
+        pthread_mutex_lock(&st.mutex);
+        st.updating = 0;
+        snprintf(st.logmsg, sizeof(st.logmsg), "Update failed: could not start worker thread");
+        st.need_update = 1;
+        pthread_mutex_unlock(&st.mutex);
+        return;
+    }
 
     parse_ls_into(ls_out, local_ls_models, &local_ls_model_cnt);
 

@@ -14,14 +14,14 @@
 */
 /* ************************************************************************** */
 
-#include "config.h"
-
 #include "unicode.h"
 
-#include <wchar.h>  // wchar_t, mbstowcs, wcswidth
 #include <stddef.h> // size_t
 #include <stdlib.h> // mbstowcs
 #include <string.h> // strlen
+#include <wchar.h>  // wchar_t, mbstowcs, wcswidth
+
+#include "config.h"
 
 // -----------------------------------------------------------------------------
 // Fullwidth conversion

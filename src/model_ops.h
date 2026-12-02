@@ -45,7 +45,7 @@ void stop_model(const char *name);
 void show_info(const char *name);
 
 /**
- * @brief Query `ollama login` and extract the signed-in username, if any.
+ * @brief Extract the signed-in username from `ollama login` output.
  *
  * Handles the typical outputs of `ollama login`, e.g.:
  *   "You are already signed in as user 'ginobogo'"
@@ -53,8 +53,9 @@ void show_info(const char *name);
  * in, or the login could not complete because no browser is available,
  * such as over an SSH session).
  *
+ * @param[in] out Output captured from a single `ollama login` invocation.
  * @return true if a username was parsed, false otherwise.
  */
-bool fetch_username(void);
+bool fetch_username(const char *out);
 
 #endif /* MODEL_OPS_H */

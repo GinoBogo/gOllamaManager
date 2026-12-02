@@ -65,6 +65,9 @@ typedef struct {
     char            logmsg[MAX_LOG_LEN];             /**< Log message displayed at bottom */
     int             need_update;                     /**< Set to 1 to request a UI update (protected by mutex) */
     int             updating;                        /**< Non-zero if an update thread is running (protected by mutex) */
+    pthread_t       update_tid;                      /**< Handle of the latest background update thread */
+    int             update_tid_valid;                /**< Non-zero if update_tid must be joined */
+    int             quit;                            /**< Non-zero to leave the main loop */
     int             show_dialog;                     /**< Pull dialog active flag */
     int             show_info;                       /**< Info dialog active flag */
     int             show_search;                     /**< Search dialog active flag */

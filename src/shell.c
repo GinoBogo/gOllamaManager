@@ -16,10 +16,13 @@
 
 #include "shell.h"
 
-#include <stdbool.h> // bool
-#include <stdio.h>   // fflush, fgets, FILE, printf
-#include <stdlib.h>  // system? 
-#include <unistd.h>  // chdir, getcwd
+#include <stdio.h>     // fflush, fgets, FILE, printf
+#include <string.h>    // memcpy
+#include <sys/types.h> // pid_t, ssize_t
+#include <sys/wait.h>  // waitpid, WIFEXITED, WEXITSTATUS
+#include <unistd.h>    // close, dup2, fork, read, STDOUT_FILENO
+
+#include "config.h"
 
 // -----------------------------------------------------------------------------
 // Terminal helpers
@@ -28,30 +31,6 @@
 void clear_term(void) {
     printf("\033[2J\033[H");
     fflush(stdout);
-}
-
-// -----------------------------------------------------------------------------
-// Working directory helpers
-// -----------------------------------------------------------------------------
-
-void chdir2root(void) {
-    /* Change current working directory to root */
-    if (chdir("/") == -1) {
-        /* ignore – best effort */
-    }
-}
-
-void chdir2home(void) {
-    /* Change current working directory to user's home */
-    if (chdir(getenv("HOME")) == -1) {
-        /* ignore – best effort */
-    }
-}
-
-void chdir2prev(const char *path) {
-    if (chdir(path) == -1) {
-        /* ignore – best effort */
-    }
 }
 
 // -----------------------------------------------------------------------------
@@ -65,16 +44,8 @@ int run_cmd(const char *cmd, char *out, size_t sz) {
 
     out[0] = '\0';
 
-    char old_cwd[4096];
-    bool old_cwd_ok = getcwd(old_cwd, sizeof(old_cwd)) != NULL;
-
-    chdir2home(); /* change to user's home for security */
-
     FILE *fp = popen(cmd, "r");
     if (!fp) {
-        if (old_cwd_ok) {
-            chdir2prev(old_cwd);
-        }
         return -1;
     }
 
@@ -89,10 +60,74 @@ int run_cmd(const char *cmd, char *out, size_t sz) {
     out[len] = '\0';
 
     int status = pclose(fp);
-    if (old_cwd_ok) {
-        chdir2prev(old_cwd); /* restore original working directory */
-    } else {
-        chdir2home(); /* keep user's home if we couldn't get old cwd */
+
+    if (WIFEXITED(status)) {
+        return WEXITSTATUS(status);
+    }
+
+    return -1;
+}
+
+int run_cmd_argv(const char *const argv[], char *out, size_t sz) {
+    if (!argv || !argv[0]) {
+        return -1;
+    }
+
+    int capture = (out != NULL && sz > 0);
+    if (capture) {
+        out[0] = '\0';
+    }
+
+    int pipefd[2] = {-1, -1};
+    if (capture && pipe(pipefd) == -1) {
+        return -1;
+    }
+
+    pid_t pid = fork();
+    if (pid == -1) {
+        if (capture) {
+            close(pipefd[0]);
+            close(pipefd[1]);
+        }
+        return -1;
+    }
+
+    if (pid == 0) {
+        /* Child */
+        if (capture) {
+            close(pipefd[0]);
+            dup2(pipefd[1], STDOUT_FILENO);
+            dup2(pipefd[1], STDERR_FILENO);
+            close(pipefd[1]);
+        }
+        /* execvp takes char *const[]; the array itself is const-qualified */
+        execvp(argv[0], (char *const *)argv);
+        _exit(127);
+    }
+
+    /* Parent */
+    if (capture) {
+        close(pipefd[1]);
+
+        char    buf[4096];
+        size_t  len = 0;
+        ssize_t n;
+
+        while ((n = read(pipefd[0], buf, sizeof(buf))) > 0) {
+            if (len < sz - 1) {
+                size_t room = sz - 1 - len;
+                size_t copy = ((size_t)n < room) ? (size_t)n : room;
+                memcpy(out + len, buf, copy);
+                len += copy;
+            }
+        }
+        out[len] = '\0';
+        close(pipefd[0]);
+    }
+
+    int status = 0;
+    if (waitpid(pid, &status, 0) == -1) {
+        return -1;
     }
 
     if (WIFEXITED(status)) {

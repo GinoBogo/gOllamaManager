@@ -16,6 +16,13 @@
 
 #include "input.h"
 
+#include <ctype.h>   // isprint
+#include <ncurses.h> // KEY_*, getmaxyx
+#include <pthread.h> // pthread_mutex_lock/unlock, pthread_create
+#include <stddef.h>  // NULL
+#include <stdio.h>   // fflush, getchar, printf, snprintf
+#include <string.h>  // memset, strlen, strstr
+
 #include "app_state.h"
 #include "data.h"
 #include "model_ops.h"
@@ -23,15 +30,6 @@
 #include "strutil.h"
 #include "ui_dialogs.h"
 #include "ui_draw.h"
-#include "ui_ncurses.h"
-
-#include <ctype.h>   // isprint
-#include <stdlib.h>  // exit, system
-#include <string.h>  // memset, strlen, strstr
-#include <stddef.h>  // NULL
-#include <stdio.h>   // fflush, getchar, printf, snprintf
-#include <pthread.h> // pthread_mutex_lock/unlock, pthread_create, pthread_detach
-#include <ncurses.h> // KEY_*, getmaxyx
 
 // -----------------------------------------------------------------------------
 // Shared input dialog key handler
@@ -354,10 +352,7 @@ int get_visible_model_count(void) {
 // -----------------------------------------------------------------------------
 
 void execute_pull_model(const char *model_name) {
-    char cmd[MAX_LINE_LEN];
-    snprintf(cmd, sizeof(cmd), "ollama pull %s", model_name);
-
-    chdir2root();
+    const char *argv[] = {"ollama", "pull", model_name, NULL};
 
     def_prog_mode();
     endwin();
@@ -380,7 +375,7 @@ void execute_pull_model(const char *model_name) {
         "──\n");
     fflush(stdout);
 
-    int ret = system(cmd);
+    int ret = run_cmd_argv(argv, NULL, 0);
     if (ret == 0)
         printf("[SUCCESS] Model '%s' pulled successfully.\n", model_name);
     else
@@ -405,10 +400,7 @@ void execute_pull_model(const char *model_name) {
 }
 
 void execute_run_model(const char *model_name) {
-    char cmd[MAX_LINE_LEN];
-    snprintf(cmd, sizeof(cmd), "ollama run %s", model_name);
-
-    chdir2root();
+    const char *argv[] = {"ollama", "run", model_name, NULL};
 
     def_prog_mode();
     endwin();
@@ -431,7 +423,7 @@ void execute_run_model(const char *model_name) {
         "──\n");
     fflush(stdout);
 
-    int ret = system(cmd);
+    int ret = run_cmd_argv(argv, NULL, 0);
     if (ret == 0)
         printf("[SUCCESS] Model '%s' run completed.\n", model_name);
     else
@@ -462,30 +454,39 @@ void handle_main_keys(int ch) {
     switch (ch) {
         case 'q':
         case 'Q':
-            ui_cleanup();
-            clear_term();
-            pthread_mutex_destroy(&st.mutex);
-            printf("\nGoodbye.\n");
-            exit(0);
+            st.quit = 1;
+            break;
 
         case 'u':
         case 'U': {
             pthread_mutex_lock(&st.mutex);
-            if (st.updating) {
-                pthread_mutex_unlock(&st.mutex);
+            int busy = st.updating;
+            pthread_mutex_unlock(&st.mutex);
+
+            if (busy) {
                 log_msg("Update already in progress...");
                 break;
             }
-            st.updating = 1;
-            pthread_mutex_unlock(&st.mutex);
+
+            /* Reap the previous (finished) background worker, if any. */
+            if (st.update_tid_valid) {
+                pthread_join(st.update_tid, NULL);
+                st.update_tid_valid = 0;
+            }
 
             snprintf(st.status, sizeof(st.status), "Updating...");
             draw_header();
             refresh();
 
             pthread_t tid;
-            pthread_create(&tid, NULL, update_thread, NULL);
-            pthread_detach(tid);
+            if (pthread_create(&tid, NULL, update_thread, NULL) != 0) {
+                log_msg("Failed to start update thread");
+                full_update();
+                break;
+            }
+
+            st.update_tid       = tid;
+            st.update_tid_valid = 1;
         } break;
 
         case 'r':
@@ -634,7 +635,7 @@ void handle_main_keys(int ch) {
                 // Login
                 int ret = run_cmd("ollama login 2>&1", out, sizeof(out));
                 if (ret == 0) {
-                    if (fetch_username()) {
+                    if (fetch_username(out)) {
                         log_msg("Logged in as: %s", st.username);
                     } else if (strstr(out, "no method available for opening") || strstr(out, "xdg-open")) {
                         log_msg("Login needs a browser - not available over SSH");

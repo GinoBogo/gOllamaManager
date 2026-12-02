@@ -16,9 +16,9 @@
 
 #include "ui_ncurses.h"
 
-#include "app_state.h"
-
 #include <ncurses.h> // initscr, endwin, getmaxyx
+
+#include "app_state.h"
 
 // -----------------------------------------------------------------------------
 // ncurses initialization
